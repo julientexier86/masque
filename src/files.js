@@ -85,7 +85,7 @@ async function xlsxNumbers(zip){
         const num=+v.textContent, h=norm(heads[col]||''); let kind=null;
         if(dateStyle.has(c.getAttribute('s'))){
           const y=new Date(Date.UTC(1899,11,30)+num*864e5).getUTCFullYear();
-          if(OPT.allDates||/naiss|^ne|ddn/.test(h)||(y>=now-20&&y<=now-9)) kind='DATE';
+          if(OPT.allDates||/naiss|^ne|ddn/.test(h)||birthYear(y)) kind='DATE';
         } else if(/\btel|portable|mobile/.test(h)&&num>1e7) kind='TEL';
         else if(/\bine\b|secu|allocataire|identifiant|\bnir\b/.test(h)&&num>1e4) kind='NUM';
         if(!kind) continue;

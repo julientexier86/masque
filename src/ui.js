@@ -151,7 +151,8 @@ function importRef(){
     }
   }
   $('mapping').hidden=true; pending=null; changed(); render();
-  say(n+' personne(s) ajoutée(s)'+(nr?' et '+nr+' responsable(s)':'')+'.');
+  const flou=V.persons.filter(p=>p.type==='E'&&!p.sexe).length;
+  say(n+' personne(s) ajoutée(s)'+(nr?' et '+nr+' responsable(s)':'')+'.'+(OPT.gender&&flou?' '+flou+' élève(s) sans indication fille/garçon : leur code ne portera pas le genre. Ajoutez la colonne « Sexe » à l’export.':''));
 }
 function manualAdd(){
   const type=$('mtype').value; let n=0,total=0;
@@ -170,14 +171,14 @@ function renderRef(){
   const count=t=>V.persons.filter(p=>p.type===t).length;
   $('stats').innerHTML=[['Élèves',count('E')],['Responsables',count('R')],['Adultes',count('A')],['Autres mots',V.terms.length]].map(([l,n])=>`<div class="stat"><b>${n}</b>${l}</div>`).join('');
   $('people').innerHTML='<tr><th>Nom</th><th>Prénom</th><th>Classe</th><th>Rôle</th><th>Surnoms</th><th></th></tr>'+
-    list.slice(0,200).map(p=>`<tr><td>${esc(p.nom)}</td><td>${esc(p.prenom)}</td><td>${esc(p.classe)}</td><td>${TYPE[p.type]}</td><td>${esc(p.alias.join(', '))}</td><td><button class="s" data-alias="${p.uid}">surnoms</button> <button class="s danger" data-del="${p.uid}">retirer</button></td></tr>`).join('')+
+    list.slice(0,200).map(p=>`<tr><td>${esc(p.nom)}</td><td>${esc(p.prenom)}</td><td>${esc(p.classe)}</td><td>${TYPE[p.type]}${p.sexe?p.sexe==='F'?' (F)':p.type==='E'?' (G)':' (H)':''}</td><td>${esc(p.alias.join(', '))}</td><td><button class="s" data-alias="${p.uid}">surnoms</button> <button class="s danger" data-del="${p.uid}">retirer</button></td></tr>`).join('')+
     V.terms.filter(t=>!q||norm(t.text).includes(q)).map(t=>`<tr><td colspan="3">${esc(t.text)}</td><td>Mot</td><td></td><td><button class="s danger" data-del="${t.uid}">retirer</button></td></tr>`).join('');
   $('more').textContent=!V.persons.length&&!V.terms.length?'Rien pour le moment. Importez une liste ou ajoutez une personne.':list.length>200?'200 premières lignes affichées : utilisez la recherche.':'';
   $('allow').innerHTML=V.allow.map(a=>`<button class="chip" data-allow="${esc(a)}">${esc(a)} ×</button>`).join('')||'<span class="mut">Aucun.</span>';
 }
 
 /* ---------- masquer ---------- */
-const OPTS=[['unknown','Repérer les personnes hors référentiel (« Mme X », prénoms courants)'],['classes','Masquer les classes'],['allDates','Masquer toutes les dates'],['gender','Indiquer le genre à l’IA, pour les accords'],['images','Effacer les images des documents'],['revisions','Effacer l’historique des modifications'],['comments','Vider les commentaires']];
+const OPTS=[['unknown','Repérer les personnes hors référentiel (« Mme X », prénoms courants)'],['classes','Masquer les classes'],['allDates','Masquer toutes les dates'],['ecole','École : repérer les dates de naissance dès 2 ans (activé seul si vos classes sont du primaire)'],['gender','Garder le genre dans les codes (EF fille, EG garçon)'],['images','Effacer les images des documents'],['revisions','Effacer l’historique des modifications'],['comments','Vider les commentaires']];
 let queue=[], results=[], cur=0;
 const KNOWN=/\.(docx|xlsx|pptx|odt|ods|pdf|csv|tsv|txt|md|eml)$/i;
 function addFiles(list){
@@ -217,7 +218,7 @@ async function runMask(){
     if(results.length){ changed(); $('reviewed').checked=false; $('result').hidden=false; showResult(); $('verdict').scrollIntoView({block:'start'}); }
   }finally{ $('mask').disabled=false; $('mask').textContent='Masquer'; renderNext(); }
 }
-function markClass(id){ return /^E\d/.test(id)?'E':/^R\d/.test(id)?'R':/^A\d/.test(id)?'A':/^INC/.test(id)?'U':/^(FAM|PRE|HOM)/.test(id)?'S':''; }
+function markClass(id){ return /^E[FG]?\d/.test(id)?'E':/^R[FH]?\d/.test(id)?'R':/^A[FH]?\d/.test(id)?'A':/^INC/.test(id)?'U':/^(FAM|PRE|HOM)/.test(id)?'S':''; }
 function showResult(){
   const r=results[cur]; if(!r) return;
   const orig=$('showorig').checked;
@@ -325,7 +326,7 @@ const HELP=[
  ['ref','La rentrée change les listes','Cochez « remplacer la liste de ce type » avant d’importer. Vos sessions passées gardent de quoi rétablir leurs documents.'],
  ['mask','Un nom n’a pas été masqué','Sélectionnez-le à la souris dans le résultat puis « Masquer la sélection ». Si c’est une personne, ajoutez-la plutôt au référentiel : toutes les formes de son nom seront alors reconnues.'],
  ['mask','Un mot a été masqué à tort','Cliquez sur le code, puis « Ne jamais masquer ce mot ». La liste se gère dans le référentiel.'],
- ['mask','Que veulent dire les codes ?','E = élève, R = responsable, A = adulte, INC = personne absente du référentiel, PRE ou FAM = prénom ou nom porté par plusieurs personnes. Le suffixe indique la forme écrite : NP nom prénom, PN prénom nom, P prénom, N nom. Le numéro est tiré au hasard et change d’une session à l’autre.'],
+ ['mask','Que veulent dire les codes ?','E = élève, R = responsable, A = adulte. Quand le genre est connu, le code le garde : EF élève fille, EG élève garçon, RF ou RH responsable, AF ou AH adulte. Importez la colonne « Sexe » pour en profiter. INC = personne absente du référentiel, PRE ou FAM = prénom ou nom porté par plusieurs personnes. Le suffixe indique la forme écrite : NP nom prénom, PN prénom nom, P prénom, N nom. Le numéro est tiré au hasard et change d’une session à l’autre.'],
  ['mask','Pourquoi le bouton Copier est-il grisé ?','Cochez « J’ai relu le résultat en entier ». S’il reste grisé, des restes ont été détectés dans le fichier : lisez le message rouge.'],
  ['mask','Qu’est-ce qui n’est pas détecté ?','Le texte dans les images et les scans, les objets incorporés, les noms absents du référentiel et peu courants écrits sans civilité, et surtout les indices de contexte (« le fils du maire », « l’élève en fauteuil »). Ces derniers, seul vous pouvez les voir.'],
  ['mask','Quels fichiers puis-je déposer ?','Word, Excel, PowerPoint, LibreOffice (odt, ods), PDF avec du texte, courriel .eml, CSV et texte. Les anciens .doc et .xls doivent être réenregistrés. Les PDF et courriels ressortent en texte simple.'],

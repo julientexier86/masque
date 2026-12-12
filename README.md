@@ -32,6 +32,10 @@ Le coffre enregistré en ligne et celui du fichier local sont distincts : passez
 - Sessions enregistrées dans le navigateur, chiffrées (AES-GCM, PBKDF2)
 - Aide intégrée et visite guidée
 
+## Genre et inégalités
+
+Si la colonne « Sexe » est importée, le code garde le genre : `EF` élève fille, `EG` élève garçon, `RF`/`RH` responsable femme/homme, `AF`/`AH` adulte femme/homme. Utile pour étudier des écarts entre filles et garçons. Avec la classe en clair, ce repère facilite l'identification dans un petit groupe.
+
 ## Limites à connaître
 
 - **Pseudonymiser n'est pas anonymiser.** Le résultat reste une donnée personnelle au sens du RGPD. Avant tout usage avec de vraies données, consultez votre délégué à la protection des données.

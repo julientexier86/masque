@@ -3,7 +3,7 @@
 const newVault=()=>({v:2,persons:[],terms:[],allow:[],used:{},sessions:[],current:null,uid:0});
 let V=newVault();
 let onChange=()=>{};
-const OPT={classes:false,allDates:false,unknown:true,images:true,gender:true,revisions:true,comments:false};
+const OPT={classes:false,allDates:false,ecole:false,unknown:true,images:true,gender:true,revisions:true,comments:false};
 const KINDS='NP|PN|NI|IN|PI|LOG|AL|N|P';
 
 const INVIS=/[­​-‍⁠﻿]/g;
@@ -37,6 +37,12 @@ function tokenFor(base,surface){
     if(s.map[tk]===surface) return tk;
   }
 }
+
+/* genre porté par le code : EF/EG élève fille/garçon, RF/RH et AF/AH adultes femme/homme */
+const SEXED={E:{F:'EF',M:'EG'},R:{F:'RF',M:'RH'},A:{F:'AF',M:'AH'}};
+const sexById=uid=>(V.persons.find(p=>p.uid===uid)||{}).sexe;
+const typePrefix=c=>OPT.gender&&SEXED[c.type]&&SEXED[c.type][sexById(c.uid)]||c.type;
+const sexMark=s=>!OPT.gender?'':s==='F'?'F':s==='M'?'G':'';
 
 /* ================= référentiel ================= */
 const clean=x=>String(x||'').replace(INVIS,'').trim().replace(/\s+/g,' ');
@@ -121,13 +127,26 @@ const RX=[
   ['DATE',new RegExp('(?<![\\d/])(?:\\d{1,2}[/.\\-]\\d{1,2}[/.\\-](?:(?:19|20)\\d{2}|\\d{2})|(?:19|20)\\d{2}-\\d{2}-\\d{2}|(?:1er|\\d{1,2})[ \\u00a0](?:'+MONTHS+')[ \\u00a0](?:19|20)\\d{2})(?![\\d/])','giu')],
   ['DATE',/(?<=n[ée](?:e|\(e\))?[  ]+en[  ]+)(?:19|20)\d{2}(?!\d)/giu],
 ];
+/* année plausible de naissance d'un élève : 9 à 20 ans, ou dès 2 ans pour une école (option, ou classes du primaire importées) */
+const PRIMARY=/^(TPS|PS|MS|GS|CP|CE[12]|CM[12]|(toute |très )?petite section|moyenne section|grande section)(?![\p{L}])/iu;
+function birthYear(y){
+  const now=new Date().getFullYear(), min=OPT.ecole||V.persons.some(p=>p.type==='E'&&PRIMARY.test(p.classe))?2:9;
+  return y>=now-20&&y<=now-min;
+}
+/* classes écrites dans un texte : collège, lycée, école */
+const CLASS_RX=[
+  /(?<![\p{L}\d])[3-6](?:e|ème|eme|°)[ \u00a0\u202f]?(?:[A-H]|[1-8])(?![\p{L}\d])/gu,
+  /(?<![\p{L}\d])(?:2nde|2de|[Ss]econde|1[èe]?re|[Pp]remière|Tle|[Tt]erminale)[ \u00a0\u202f]?(?:(?:GT|PRO|CAP|G|STMG|STI2D|STL|ST2S|STHR|STD2A)[ \u00a0\u202f]?\d{0,2}|[A-H]|\d{1,2})(?![\p{L}\d])/gu,
+  /(?<![\p{L}\d])(?:[12](?:GT|G|STMG|STI2D|STL|ST2S)|T(?:G|STMG|STI2D|STL|ST2S))\d{1,2}(?![\p{L}\d])/gu,
+  /(?<![\p{L}\d])(?:CP|CE[12]|CM[12])(?:[ \u00a0\u202f]?-[ \u00a0\u202f]?(?:CP|CE[12]|CM[12]))?(?:[ \u00a0\u202f]?[A-D])?(?![\p{L}\d])/gu,
+  /(?<![\p{L}])(?:[Tt]oute petite|[Pp]etite|[Mm]oyenne|[Gg]rande) section(?:[ \u00a0\u202f]?[A-D])?(?![\p{L}\d])/gu,
+];
 function isBirth(text,m,i,ix){
   if(OPT.allDates) return true;
   if(/n[ée](?:e|\(e\))?[  ]*(?:le|en)?[  ]*:?[  ]*$|naissance[  ]*:?[  ]*$|DDN[  ]*:?[  ]*$/i.test(text.slice(Math.max(0,i-24),i))) return true;
   const d=m.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/);
   if(d&&ix.births.has(+d[1]+'/'+(+d[2])+'/'+d[3].slice(-2))) return true;
-  const y=+(m.match(/(?:19|20)\d{2}/)||[0])[0], now=new Date().getFullYear();
-  return y>=now-20&&y<=now-9;
+  return birthYear(+(m.match(/(?:19|20)\d{2}/)||[0])[0]);
 }
 const TOKEN_RX=/\[\[[A-Z]+\d+(?:-[A-Z]+\d*)?\]\]/g;
 
@@ -159,7 +178,7 @@ function findSpans(text,ix,seen){
       const esc=c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
       for(const m of text.matchAll(new RegExp('(?<![\\p{L}\\d])'+esc+'(?![\\p{L}\\d])','giu'))) claim(m.index,m.index+m[0].length,{kind:'CL'});
     }
-    for(const m of text.matchAll(/(?<![\p{L}\d])[3-6](?:e|ème|eme|°)[  ]?(?:[A-H]|[1-8])(?![\p{L}\d])/gu)) claim(m.index,m.index+m[0].length,{kind:'CL'});
+    for(const rx of CLASS_RX) for(const m of text.matchAll(rx)) claim(m.index,m.index+m[0].length,{kind:'CL'});
   }
   /* 2. référentiel et termes */
   for(let i=0;i<w.length;i++){
@@ -213,7 +232,7 @@ function findSpans(text,ix,seen){
 
 function resolve(span,surface,seen){
   const b=span.base;
-  if(b.unknown) return tokenFor(codeFor('inc:'+keyOf(surface),'INC'),surface);
+  if(b.unknown) return tokenFor(codeFor('inc:'+keyOf(surface),'INC'+sexMark(span.civ)),surface);
   if(!b.cands) return tokenFor(codeFor(b.kind+':'+surface,b.kind),surface);
   let c=b.cands;
   const narrow=f=>{ const l=c.filter(f); if(l.length) c=l; };
@@ -223,9 +242,10 @@ function resolve(span,surface,seen){
   }
   const x=c.find(v=>v.kind==='X'); if(x) return tokenFor(codeFor(x.uid,x.px),surface);
   if(c.length>1&&seen){ const f=c.filter(v=>seen.has(v.uid)); if(f.length===1) c=f; }
-  if(c.length===1) return tokenFor(codeFor(c[0].uid,c[0].type)+'-'+c[0].kind,surface);
+  if(c.length===1) return tokenFor(codeFor(c[0].uid,typePrefix(c[0]))+'-'+c[0].kind,surface);
   const k=c[0].kind, px=(k==='P'||k==='AL')?'PRE':k==='N'?'FAM':'HOM';
-  return tokenFor(codeFor(px+':'+b.key,px),surface);
+  const sexes=new Set(c.map(v=>sexById(v.uid)));   /* prénom partagé : genre gardé seulement s'il est le même pour tous */
+  return tokenFor(codeFor(px+':'+b.key,px+(sexes.size===1?sexMark([...sexes][0]):'')),surface);
 }
 function maskRanges(text,ix,seen){
   return findSpans(text,ix,null).map(sp=>{
@@ -258,7 +278,7 @@ function lookup(id,kind,num,s){
   return undefined;
 }
 const R_BR=new RegExp('(?:\\\\?[\\[〚【]){1,2}[ \\u00a0]*([A-Z]{1,6}\\d{3,4})(?:[ \\u00a0]*(?:\\\\?_|[-‐‑–—]|[ \\u00a0])[ \\u00a0]*(?:('+KINDS+')(\\d*)|V(\\d+)))?[ \\u00a0]*(?:\\\\?[\\]〛】]){1,2}','gi');
-const R_BARE=new RegExp('(?<![\\p{L}\\d\\[])((?:E|R|A|INC|PRE|FAM|HOM)\\d{3,4})[-‐‑–]('+KINDS+')(\\d*)(?![\\p{L}\\d\\]])','gu');
+const R_BARE=new RegExp('(?<![\\p{L}\\d\\[])((?:E[FG]?|R[FH]?|A[FH]?|(?:INC|PRE|FAM|HOM)[FG]?)\\d{3,4})[-‐‑–]('+KINDS+')(\\d*)(?![\\p{L}\\d\\]])','gu');
 function restoreRanges(text,report){
   const out=[];
   for(const rx of [R_BR,R_BARE]){
@@ -269,7 +289,7 @@ function restoreRanges(text,report){
       let v=lookup(id,kind,m[3]||m[4]);
       if(v===undefined){ if(report) report.unknown.add(m[0]); continue; }
       if(report) report.found.add(id);
-      if(/^(E|R|A|PRE|FAM|INC|HOM)\d/.test(id)){           /* élision : « de Alice » devient « d’Alice » */
+      if(/^(E[FG]?|R[FH]?|A[FH]?|(PRE|FAM|INC|HOM)[FG]?)\d/.test(id)){           /* élision : « de Alice » devient « d’Alice » */
         const before=text.slice(Math.max(0,s-6),s), el=before.match(/(?<![\p{L}])(de|que)[  ]$/iu), ap=before.match(/(?<![\p{L}])(d|qu)['’]$/iu);
         const vowel=/^[AEIOUYÀÂÉÈÊËÎÏÔÖÙÛÜ]/i.test(v)&&!/^Y[aeou]/i.test(v);
         const asSent=el&&s>0&&session().docs.some(d=>d.masked.includes(el[0]+m[0]));
@@ -326,9 +346,7 @@ function near1(a,b){
   const [s,l]=a.length<b.length?[a,b]:[b,a]; let i=0; while(i<s.length&&s[i]===l[i]) i++;
   return s.slice(i)===l.slice(i+1);
 }
-function preamble(out){
-  const s=session();
-  const ids=[...new Set([...out.matchAll(/\[\[([ERA]\d+)-/g)].map(m=>m[1]))];
-  const g=OPT.gender?ids.map(id=>{const k=Object.keys(s.codes).find(k=>s.codes[k]===id); const p=V.persons.find(p=>p.uid===k); return p&&p.sexe?id+' = '+(p.sexe==='F'?'féminin':'masculin'):null;}).filter(Boolean):[];
-  return "CONSIGNE : ce document est pseudonymisé. Les codes entre doubles crochets remplacent des informations masquées. Recopie-les à l'identique (crochets, tirets, suffixes), sans les traduire ni chercher à deviner qui ils désignent. E = élève, R = responsable, A = adulte, INC = autre personne, FAM/PRE = nom/prénom partagé ; suffixes NP = nom prénom, PN = prénom nom, N = nom, P = prénom."+(g.length?' Accords : '+g.join(', ')+'.':'')+"\n\n---\n\n";
+function preamble(){
+  const g=OPT.gender?" Le code indique le genre : EF = élève fille, EG = élève garçon, RF / RH = responsable femme / homme, AF / AH = adulte femme / homme ; F ou G après INC, FAM, PRE ou HOM = féminin ou masculin. Sans cette lettre, le genre est inconnu : ne le devine pas.":'';
+  return "CONSIGNE : ce document est pseudonymisé. Les codes entre doubles crochets remplacent des informations masquées. Recopie-les à l'identique (crochets, tirets, suffixes), sans les traduire ni chercher à deviner qui ils désignent. E = élève, R = responsable, A = adulte, INC = autre personne, FAM/PRE = nom/prénom partagé ; suffixes NP = nom prénom, PN = prénom nom, N = nom, P = prénom."+g+"\n\n---\n\n";
 }
