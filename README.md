@@ -4,9 +4,22 @@ Retirez les noms d'un document avant de le confier à une IA, puis rétablissez-
 
 Masque est un fichier HTML unique. Il s'ouvre dans le navigateur, sans installation, et sa politique de sécurité lui interdit tout accès au réseau.
 
+## Utiliser en ligne
+
+https://julientexier86.github.io/masque/
+
+La page est servie par GitHub Pages ; vos documents restent traités dans votre navigateur et la politique de sécurité de la page interdit les connexions réseau.
+
+Pour des données réelles, préférez le fichier téléchargé et ouvert sur votre poste :
+
+- sa version ne change pas sans que vous le décidiez ;
+- en ligne, le coffre chiffré est rangé dans l'espace commun à toutes les pages de `julientexier86.github.io`, qu'une autre page de ce domaine pourrait lire (sous sa forme chiffrée) ou effacer.
+
+Le coffre enregistré en ligne et celui du fichier local sont distincts : passez de l'un à l'autre par l'export et l'import du coffre.
+
 ## Démarrer
 
-1. Téléchargez `masque.html` et ouvrez-le dans Chrome, Edge ou Firefox.
+1. Téléchargez `masque.html` depuis la [dernière version](https://github.com/julientexier86/masque/releases/latest) et ouvrez-le dans Chrome, Edge ou Firefox.
 2. Choisissez « Essayer avec un exemple » pour découvrir l'outil avec des personnes fictives.
 3. Importez vos listes depuis PRONOTE : *Imports/Exports > TXT/CSV/XML > Exporter un fichier texte*, au format TXT ou CSV.
 4. Masquez, relisez, envoyez à l'IA, puis rétablissez les identités.

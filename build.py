@@ -18,4 +18,5 @@ for fam, slug, weights in [('Atkinson Hyperlegible', 'atkinson-hyperlegible', [4
             fonts += f"@font-face{{font-family:'{fam}';font-weight:{w};font-display:swap;src:url(data:font/woff2;base64,{data}) format('woff2');{rng.group(0) if rng else ''}}}\n"
 html = (root / 'src/page.html').read_text().replace('/*FONTS*/', fonts).replace('/*SCRIPTS*/', ''.join(map(js, libs)))
 (root / 'masque.html').write_text(html)
+(root / 'index.html').write_text(html)  # page servie par GitHub Pages
 print('masque.html', len(html))
