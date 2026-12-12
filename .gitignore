@@ -1,0 +1,8 @@
+node_modules/
+*.coffre
+*.cle
+*.csv
+*.txt
+!LICENCES-TIERCES.txt
+*.xlsx
+*.docx

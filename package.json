@@ -1,0 +1,13 @@
+{
+  "name": "masque",
+  "version": "3.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Pseudonymisation locale de documents avant envoi à une IA, puis rétablissement des identités",
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "5.3.1",
+    "@fontsource/bricolage-grotesque": "5.3.1",
+    "jszip": "3.10.2",
+    "pdfjs-dist": "3.11.174"
+  }
+}

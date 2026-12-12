@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masque, pseudonymisation locale</title>
+<style>
+/*FONTS*/
+:root{--bg:#edf0f6;--card:#fff;--soft:#f6f7fb;--ink:#14203d;--mut:#56607a;--line:#d8ddea;--side:#14203d;--sidet:#c3cbe3;--acc:#2447c6;--acch:#1b379c;--acct:#fff;--accs:#e7ecfc;--hl:#ffd84d;--hlt:#1d1a05;--ok:#0d6b4a;--oks:#dff3ea;--warn:#83480a;--warns:#fff1d6;--bad:#a81f1b;--bads:#fde6e5;
+--t-e:#ffd84d;--t-r:#b9ddff;--t-a:#dccfff;--t-u:#ffc2bd;--t-o:#bfead1;--head:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;--body:'Atkinson Hyperlegible','Segoe UI',system-ui,sans-serif;color-scheme:light}
+[data-theme=dark]{--bg:#0d1120;--card:#161c2f;--soft:#111729;--ink:#e8ecf8;--mut:#a2abc6;--line:#2a3350;--side:#080b16;--acc:#9db0ff;--acch:#bccaff;--acct:#0d1535;--accs:#212a50;--ok:#72d7ab;--oks:#10301f;--warn:#ffc86f;--warns:#32250b;--bad:#ff9f99;--bads:#391716;color-scheme:dark}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:19px}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 var(--body)}
+h1,h2,h3,.brand{font-family:var(--head);font-weight:700;line-height:1.2;text-wrap:balance}
+h1{font-size:2rem;margin:0 0 4px;letter-spacing:-.015em}h2{font-size:1.25rem;margin:0 0 8px}h3{font-size:1rem;margin:18px 0 6px}
+p{margin:6px 0;max-width:72ch}.mut{color:var(--mut);font-size:.92rem}
+svg.i{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+button,.btn{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px}
+button:hover,.btn:hover{border-color:var(--acc);background:var(--accs)}button:disabled{opacity:.42;cursor:not-allowed}
+button.p,.btn.p{background:var(--acc);border-color:var(--acc);color:var(--acct);font-weight:700}button.p:hover:enabled,.btn.p:hover{background:var(--acch)}
+button.big{font-size:1.1rem;padding:12px 28px;min-height:52px}button.s{padding:3px 10px;font-size:.84rem;min-height:30px}
+button.danger:hover{border-color:var(--bad);background:var(--bads);color:var(--bad)}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=password],input[type=search],select,textarea{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);vertical-align:-3px}
+textarea{width:100%;min-height:180px;resize:vertical}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);color:var(--sidet);padding:20px 14px;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;gap:11px;align-items:center;color:#fff;font-size:1.5rem;padding:0 8px 18px}
+.logo{width:34px;height:34px;flex:none}
+aside button{background:none;border:0;color:var(--sidet);justify-content:flex-start;width:100%;text-align:left;padding:8px 10px}
+aside button:hover{background:#ffffff17;color:#fff}aside button.on{background:var(--hl);color:var(--hlt);font-weight:700}
+.sessbox{margin:14px 4px;padding:10px 0;border-block:1px solid #ffffff26;font-size:.86rem}.sessbox strong{display:block;color:#fff;font-size:.98rem;overflow-wrap:anywhere}
+.grow{flex:1}
+main{padding:26px clamp(16px,3.5vw,48px) 100px;max-width:1160px;width:100%}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.next{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 8px 8px 16px;margin-bottom:26px;flex-wrap:wrap}
+.next span{flex:1;min-width:200px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin:16px 0}.cols>.card{margin:0}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:26px 18px;text-align:center;background:var(--soft);margin-bottom:12px}
+.drop p{margin:0 auto 10px}.drop>svg.i{width:38px;height:38px;color:var(--acc)}
+.drop.over{border-color:var(--acc);background:var(--accs)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 18px;margin:12px 0}
+.opts label{display:flex;gap:9px;align-items:flex-start}.opts input{margin-top:4px;flex:none}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin:12px 0}.stat b{display:block;font:700 1.9rem/1.1 var(--head)}.stat{color:var(--mut)}
+.msg{border-radius:8px;padding:11px 15px;margin:8px 0;background:var(--soft)}
+.msg.ok{background:var(--oks);color:var(--ok)}.msg.warn{background:var(--warns);color:var(--warn)}.msg.bad{background:var(--bads);color:var(--bad);font-weight:700}
+/* étapes de masquage */
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:14px 0 4px;flex-wrap:wrap;counter-reset:s}
+.steps li{counter-increment:s;flex:1;min-width:150px;border-top:4px solid var(--line);padding-top:7px;color:var(--mut)}
+.steps li::before{content:counter(s) ". "}.steps li.done{border-color:var(--ok)}.steps li.now{border-color:var(--hl);color:var(--ink);font-weight:700}
+/* guide PRONOTE */
+.guide ol{list-style:none;padding:0;margin:14px 0 0;counter-reset:g}
+.guide li{counter-increment:g;position:relative;padding:0 0 16px 46px}
+.guide li::before{content:counter(g);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--hl);color:var(--hlt);display:grid;place-items:center;font:700 .95rem var(--head)}
+.guide li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:4px;border-left:2px solid var(--line)}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.path kbd{font:700 .92rem var(--body);background:var(--soft);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:5px 11px}
+.cols-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.cols-list span{background:var(--accs);border-radius:5px;padding:1px 9px;font-size:.88rem}
+/* aperçu d'accueil */
+.hero{display:grid;gap:18px;margin-bottom:34px}
+.hero h1{font-size:clamp(2rem,4.2vw,3.1rem);max-width:18ch}
+.specimen{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,34px);font-size:clamp(1.1rem,2vw,1.45rem);line-height:2.3}
+.specimen p{max-width:58ch}
+.sw{display:inline-grid;align-items:center;vertical-align:baseline}.sw>span{grid-area:1/1;padding:0 4px;line-height:1.55;border-radius:5px;white-space:nowrap;transition:clip-path .55s ease,opacity .2s}
+.sw .real{opacity:0;justify-self:center}.sw .code{background:var(--hl);color:var(--hlt);font:700 .82em/1.85 ui-monospace,Consolas,monospace;justify-self:stretch;text-align:center;clip-path:inset(0)}
+.specimen.clear .real{opacity:1}.specimen.clear .code{clip-path:inset(0 0 0 100%)}
+.how{list-style:none;padding:0;margin:0;counter-reset:h}
+.how li{counter-increment:h;display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.how li::before{content:counter(h);font:700 2.1rem var(--head);color:var(--acc)}
+.how h2{margin:0;font-size:1.12rem}.how p{margin:0;color:var(--mut)}
+/* résultat */
+.doc{white-space:pre-wrap;border:1px solid var(--line);border-radius:10px;padding:20px;max-height:520px;overflow:auto;overflow-wrap:anywhere;background:var(--soft);line-height:2.15}
+mark{color:#141a2c;border-radius:5px;padding:2px 5px;cursor:pointer;font:700 .84em ui-monospace,Consolas,monospace;background:var(--t-o)}
+mark.E{background:var(--t-e)}mark.R{background:var(--t-r)}mark.A{background:var(--t-a)}mark.U{background:var(--t-u)}mark.S{background:#ffd9a8}mark.orig{font:700 1em var(--body)}
+mark.same{outline:2px solid var(--ink)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.legend mark{cursor:default;font:700 .8rem var(--body)}
+.chip{border-radius:99px;padding:3px 12px;font-size:.88rem;min-height:32px;margin:0 4px 6px 0}.chip.hot{border-color:var(--warn);color:var(--warn);background:var(--warns)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left}th{color:var(--mut);position:sticky;top:0;background:var(--card)}
+.scroll{overflow:auto;max-height:400px}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:26px;max-width:480px;width:92vw}dialog::backdrop{background:#0b0f1fd9}
+#drawer{position:fixed;right:0;top:0;bottom:0;width:min(440px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-18px 0 50px #0005;padding:20px;overflow:auto;z-index:20}
+#drawer details{border-bottom:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:700}
+.helpfab{position:fixed;right:18px;bottom:18px;z-index:10;border-radius:99px;box-shadow:0 8px 22px #0004}
+.flash{animation:fl 1.3s 2}@keyframes fl{50%{box-shadow:0 0 0 6px var(--hl)}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;z-index:30;display:flex;gap:14px;align-items:center;width:max-content}
+#toast.show{opacity:1;pointer-events:auto}#toast.bad{background:var(--bad);color:var(--card)}
+#pop{position:absolute;z-index:15;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 34px #0005;padding:14px;max-width:320px}
+@media (max-width:860px){.app{display:block}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.brand{width:100%;padding-bottom:6px}aside button{width:auto}.sessbox,.grow{display:none}.how li{grid-template-columns:36px 1fr}.how li button{grid-column:2;justify-self:start}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style></head><body>
+<svg hidden xmlns="http://www.w3.org/2000/svg">
+<symbol id="s-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+<symbol id="s-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3.2-6 6.5-6s5.900 2 6.500 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3.200 2.600 3.500 5.500"/></symbol>
+<symbol id="s-mask" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="2" fill="currentColor"/><path d="M4 5h16M4 19h10"/></symbol>
+<symbol id="s-back" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6"/></symbol>
+<symbol id="s-sess" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3zM3 11h18"/></symbol>
+<symbol id="s-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+<symbol id="s-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17a8.500 8.500 0 000-17z" fill="currentColor"/></symbol>
+<symbol id="s-text" viewBox="0 0 24 24"><path d="M3 7V5h11v2M8.500 5v14M15 13v-1.500h6V13M18 11.500V19"/></symbol>
+<symbol id="s-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol>
+<symbol id="s-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.600 2.600 0 115 1c-.8 1-2.500 1.400-2.500 3M12 17.200v.1"/></symbol>
+<symbol id="s-logo" viewBox="0 0 34 34"><rect width="34" height="34" rx="9" fill="#fff"/><path d="M7 10h13" stroke="#14203d" stroke-width="3" stroke-linecap="round"/><rect x="6" y="14" width="22" height="8" rx="2" fill="#ffd84d"/><path d="M7 26h17" stroke="#14203d" stroke-width="3" stroke-linecap="round"/></symbol>
+</svg>
+<div class="app">
+<aside aria-label="Navigation">
+  <div class="brand"><svg class="logo"><use href="#s-logo"/></svg>Masque</div>
+  <button data-v="home" class="on"><svg class="i"><use href="#s-home"/></svg>Accueil</button>
+  <button data-v="ref"><svg class="i"><use href="#s-people"/></svg>Référentiel</button>
+  <button data-v="mask"><svg class="i"><use href="#s-mask"/></svg>Masquer</button>
+  <button data-v="back"><svg class="i"><use href="#s-back"/></svg>Rétablir</button>
+  <button data-v="sess"><svg class="i"><use href="#s-sess"/></svg>Sessions</button>
+  <div class="sessbox">Session en cours<strong id="sname"></strong><span id="ssaved"></span></div>
+  <span class="grow"></span>
+  <button id="bigger"><svg class="i"><use href="#s-text"/></svg>Texte plus grand</button>
+  <button id="theme"><svg class="i"><use href="#s-theme"/></svg>Clair ou sombre</button>
+  <button id="lock"><svg class="i"><use href="#s-lock"/></svg>Verrouiller</button>
+</aside>
+<main>
+  <div class="msg warn" id="demobar" hidden>Mode exemple : personnes fictives, rien n’est enregistré, vos données sont mises de côté. <button class="s" id="demoquit">Quitter l’exemple</button></div>
+  <div class="next" id="next" role="status"><span id="nexttxt"></span><button class="p" id="nextbtn"></button></div>
+
+  <section id="v-home">
+    <div class="hero">
+      <h1>L’IA travaille sur votre document, sans les noms</h1>
+      <div class="specimen" id="spec">
+        <p><span class="sw"><span class="real">Zélie Martineau</span><span class="code">E4821</span></span> a été reçue avec sa mère, <span class="sw"><span class="real">Mme Martineau</span><span class="code">R2093</span></span>, joignable au <span class="sw"><span class="real">06 39 98 12 34</span><span class="code">TEL5512</span></span>. Son professeur, <span class="sw"><span class="real">M. Legrand</span><span class="code">A7340</span></span>, sera informé.</p>
+      </div>
+      <div class="row" style="margin:0"><button id="specbtn" aria-pressed="false">Voir avec les identités</button><button class="p" id="demo">Essayer avec un exemple</button><button id="tour">Visite guidée</button></div>
+    </div>
+    <ol class="how">
+      <li><div><h2>Indiquer qui masquer</h2><p>Un export PRONOTE suffit pour les élèves et leurs responsables.</p></div><button data-go="ref">Ouvrir le référentiel</button></li>
+      <li><div><h2>Masquer et relire</h2><p>Les noms et coordonnées deviennent des codes. Vous contrôlez avant d’envoyer.</p></div><button data-go="mask">Masquer un document</button></li>
+      <li><div><h2>Rétablir les identités</h2><p>La réponse de l’IA revient ici et retrouve les vrais noms.</p></div><button data-go="back">Traiter une réponse</button></li>
+    </ol>
+    <div class="msg warn" style="margin-top:22px">Un document pseudonymisé reste une donnée personnelle. Avant d’y passer de vrais dossiers d’élèves, vérifiez avec le délégué à la protection des données ce qui est autorisé.</div>
+    <p class="mut">Tout se passe sur cet ordinateur : cette page ne peut pas accéder au réseau.</p>
+  </section>
+
+  <section id="v-ref" hidden>
+    <div class="top"><div><h1>Référentiel</h1><p class="mut">Les personnes et les mots à reconnaître. Plus il est complet, plus le masquage est sûr.</p></div><button data-help="ref"><svg class="i"><use href="#s-help"/></svg>Aide</button></div>
+    <div class="stats" id="stats"></div>
+    <div class="card guide" id="c-import"><h2>Importer vos listes depuis PRONOTE</h2>
+      <ol>
+        <li>Dans PRONOTE, ouvrez ce menu :<div class="path"><kbd>Imports/Exports</kbd>puis<kbd>TXT/CSV/XML</kbd>puis<kbd>Exporter un fichier texte</kbd></div></li>
+        <li>Choisissez les données à exporter (les élèves, puis les professeurs ou les personnels) et le format <strong>TXT</strong> ou <strong>CSV</strong>.</li>
+        <li>Avec le bouton en forme de clé plate, en haut à droite de la liste, cochez les colonnes :<div class="cols-list"><span>Nom</span><span>Prénom</span><span>Classes</span><span>Sexe</span><span>Date de naissance</span><span>Responsable 1 Nom et Prénom</span><span>Responsable 2 Nom et Prénom</span></div></li>
+        <li>Gardez les titres de colonnes sur la première ligne, puis cliquez sur <strong>Exporter</strong> et enregistrez le fichier.</li>
+        <li>Chargez ce fichier ici.
+          <div class="row"><select id="type" aria-label="Contenu du fichier"><option value="E">Fichier d’élèves (et responsables)</option><option value="R">Fichier de responsables</option><option value="A">Professeurs et personnels</option></select>
+          <label class="btn p"><svg class="i"><use href="#s-up"/></svg>Choisir le fichier<input type="file" id="reffile" accept=".txt,.csv,.tsv,.xlsx"></label></div>
+          <label><input type="checkbox" id="replace"> remplacer la liste précédente de ce type (nouvelle année)</label></li>
+      </ol>
+      <p class="mut">Les intitulés peuvent varier un peu selon votre version de PRONOTE. Un fichier Excel convient aussi.</p>
+    </div>
+    <div class="card" id="mapping" hidden><h2>Vérifiez les colonnes, puis importez</h2>
+      <label><input type="checkbox" id="hashead" checked> la première ligne contient les titres</label>
+      <div class="row" id="colsel"></div><p id="respinfo"></p><div class="scroll"><table id="preview"></table></div><div class="row"><button class="p" id="import">Importer</button><button id="nocancel">Annuler</button></div></div>
+    <div class="cols">
+      <div class="card"><h2>Ajouter à la main</h2>
+        <p class="mut">Une personne par ligne : NOM en capitales, prénom, puis surnoms après « = ».<br>Exemple : MARTINEAU Zélie = Zelou, Zouzou</p>
+        <textarea id="manual" style="min-height:90px" aria-label="Personnes à ajouter"></textarea>
+        <div class="row"><select id="mtype" aria-label="Type"><option value="E">Élèves</option><option value="R">Responsables</option><option value="A">Adultes</option></select><button id="madd">Ajouter</button></div></div>
+      <div class="card"><h2>Autres mots à masquer</h2><p class="mut">Établissement, commune, club, employeur… un par ligne.</p><textarea id="terms" style="min-height:90px" placeholder="Nom du collège&#10;Commune&#10;Code de l’établissement" aria-label="Mots à masquer"></textarea><div class="row"><button id="tadd">Ajouter</button></div></div>
+      <div class="card"><h2>Mots à ne jamais masquer</h2><p class="mut">Cliquez sur un mot pour le retirer de cette liste.</p><div id="allow"></div></div>
+    </div>
+    <div class="card"><h2>Contenu</h2><input type="search" id="search" placeholder="Rechercher un nom, une classe" aria-label="Rechercher"><div class="scroll"><table id="people"></table></div><p class="mut" id="more"></p></div>
+  </section>
+
+  <section id="v-mask" hidden>
+    <div class="top"><div><h1>Masquer</h1><p class="mut">Déposez un ou plusieurs fichiers, ou collez un texte.</p></div><button data-help="mask"><svg class="i"><use href="#s-help"/></svg>Aide</button></div>
+    <ol class="steps" id="steps"><li>Déposer</li><li>Relire</li><li>Envoyer</li></ol>
+    <div class="card">
+      <div class="drop" id="drop"><svg class="i"><use href="#s-up"/></svg><p><strong>Glissez vos fichiers ici</strong><br><span class="mut">Word, Excel, PowerPoint, LibreOffice, PDF, courriel (.eml), CSV, texte</span></p><label class="btn">Parcourir<input type="file" id="docfile" multiple accept=".docx,.xlsx,.pptx,.odt,.ods,.pdf,.csv,.tsv,.txt,.md,.eml"></label></div>
+      <div id="queue"></div>
+      <textarea id="src" placeholder="…ou collez ici un texte, un message, des notes" aria-label="Texte à masquer"></textarea>
+      <details><summary>Réglages</summary><div class="opts" id="opts"></div></details>
+      <div class="row"><button class="p big" id="mask">Masquer</button><button id="clear">Tout vider</button><span class="mut">Raccourci : Ctrl + Entrée</span></div>
+    </div>
+    <div id="result" hidden>
+      <div id="docsel" class="row"></div>
+      <div id="verdict" role="status"></div>
+      <div class="card"><div class="top"><h2>Relisez avant d’envoyer</h2><label><input type="checkbox" id="showorig"> voir les originaux (à l’écran seulement)</label></div>
+        <div class="legend"><mark class="E">élève</mark><mark class="R">responsable</mark><mark class="A">adulte</mark><mark class="S">nom ou prénom partagé</mark><mark class="U">hors référentiel</mark><mark>autre information</mark></div>
+        <div class="doc" id="out" tabindex="0"></div>
+        <div id="edit"><p class="mut">Cliquez sur un code pour l’annuler. Sélectionnez un passage oublié, puis :</p>
+        <button id="masksel">Masquer la sélection</button></div>
+      </div>
+      <div class="card" id="vigil"></div>
+      <div class="card" id="c-send"><h2>Envoyer à l’IA</h2>
+        <label for="request">Votre demande <span class="mut">(facultatif, les noms y sont masqués aussi)</span></label>
+        <div class="row" id="presets"></div>
+        <textarea id="request" style="min-height:70px" placeholder="Exemple : rédige un courrier à la famille à partir de ce compte rendu"></textarea>
+        <p><label><input type="checkbox" id="reviewed"> J’ai relu le résultat en entier</label></p>
+        <div class="row"><button class="p big" id="copy">Copier pour l’IA</button><button id="dlfile">Télécharger le fichier masqué</button><button id="dlall">Tout télécharger (.zip)</button><button id="dltxt">Télécharger en .txt</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-back" hidden>
+    <div class="top"><div><h1>Rétablir les identités</h1><p class="mut">Collez la réponse de l’IA ou déposez le fichier qu’elle vous a rendu.</p></div><button data-help="back"><svg class="i"><use href="#s-help"/></svg>Aide</button></div>
+    <div class="card">
+      <div class="drop" id="bdrop"><label class="btn">Choisir un fichier<input type="file" id="backfile" accept=".docx,.xlsx,.pptx,.odt,.ods,.csv,.txt,.md"></label> <span class="mut" id="bname">ou glissez-le ici</span></div>
+      <textarea id="back" placeholder="…ou collez ici la réponse" aria-label="Réponse de l’IA"></textarea>
+      <div class="row"><button class="p big" id="restore">Rétablir les identités</button><button id="rclear">Vider</button></div>
+      <div id="rmsgs" role="status"></div>
+    </div>
+    <div class="card" id="rres" hidden><h2>Document avec les identités</h2><textarea id="restored" style="min-height:340px" aria-label="Résultat"></textarea><div class="row"><button class="p" id="rcopy">Copier</button><button id="rdl">Télécharger en .txt</button></div></div>
+  </section>
+
+  <section id="v-sess" hidden>
+    <div class="top"><div><h1>Sessions</h1><p class="mut">Une session par sujet : ses propres codes, ses documents, vos notes.</p></div><button data-help="sess"><svg class="i"><use href="#s-help"/></svg>Aide</button></div>
+    <div class="row"><button class="p" id="snew">Nouvelle session</button></div>
+    <div id="slist"></div>
+    <div class="card" id="c-backup"><h2>Sauvegarde</h2><p class="mut">Le navigateur peut perdre ses données (nettoyage, changement de poste). Gardez une copie chiffrée.</p>
+      <div class="row"><button class="p" id="export">Exporter le coffre</button><label class="btn">Importer un coffre ou une ancienne clé<input type="file" id="importfile" accept=".coffre,.cle,.json"></label><button id="chpw">Changer le mot de passe</button><button class="danger" id="wipe">Effacer le coffre de ce navigateur</button></div>
+      <p class="mut" id="lastexp"></p></div>
+  </section>
+</main>
+</div>
+<button class="p helpfab" data-help><svg class="i"><use href="#s-help"/></svg>Je suis perdu</button>
+<div id="drawer" hidden role="dialog" aria-label="Aide"><div class="row"><h2 style="flex:1">Aide</h2><button id="dclose">Fermer</button></div><input type="search" id="hsearch" placeholder="Que cherchez-vous ?" style="width:100%" aria-label="Chercher dans l’aide"><div id="hlist"></div></div>
+<div id="pop" hidden></div>
+<dialog id="gate">
+  <div class="brand" style="color:var(--ink);padding:0 0 8px"><svg class="logo" style="border:1px solid var(--line);border-radius:9px"><use href="#s-logo"/></svg>Masque</div>
+  <p id="gtxt"></p>
+  <form id="gform">
+    <p><input type="password" id="pw1" placeholder="Mot de passe" style="width:100%" autocomplete="off" aria-label="Mot de passe"></p>
+    <p id="pw2p"><input type="password" id="pw2" placeholder="Retapez le mot de passe" style="width:100%" autocomplete="off" aria-label="Confirmation"></p>
+    <p class="msg bad" id="gerr" hidden></p>
+    <div class="row"><button class="p" id="gok" type="submit">Ouvrir</button><button type="button" id="gdemo">Essayer avec un exemple</button></div>
+    <div class="row"><button type="button" class="s" id="gnosave">Continuer sans rien enregistrer</button><label class="btn" style="font-size:.84rem;padding:3px 10px;min-height:30px">Restaurer depuis un fichier<input type="file" id="gfile" accept=".coffre,.cle,.json"></label><button type="button" class="s danger" id="gforget" hidden>Mot de passe oublié</button></div>
+  </form>
+  <p class="mut">Il n’existe aucun moyen de retrouver un mot de passe perdu.</p>
+</dialog>
+<dialog id="ask"><form method="dialog"><p id="atxt"></p><input id="ain" style="width:100%"><div class="row"><button class="p" value="ok">Valider</button><button value="no" formnovalidate>Annuler</button></div></form></dialog>
+<div id="toast" role="status"></div>
+/*SCRIPTS*/
+</body></html>
